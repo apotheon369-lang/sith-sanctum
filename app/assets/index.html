@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>SITH SANCTUM</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <div id="scrim"></div>
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="sigil"><i></i></div>
+      <div class="brand-text"><b>SITH</b><span>SANCTUM</span></div>
+    </div>
+    <div class="search"><span data-icon="search"></span><input id="search" placeholder="Search notes" autocomplete="off"></div>
+    <div class="quick">
+      <button data-new="note" title="New note"><span data-icon="note"></span><em>Note</em></button>
+      <button data-new="folder" title="New folder"><span data-icon="folder"></span><em>Folder</em></button>
+      <button data-new="board" title="New board"><span data-icon="board"></span><em>Board</em></button>
+      <button data-new="canvas" title="New canvas"><span data-icon="canvas"></span><em>Canvas</em></button>
+    </div>
+    <nav id="tree"></nav>
+    <div class="side-foot">
+      <button id="btn-home"><span data-icon="home"></span>Home</button>
+      <button id="btn-settings"><span data-icon="gear"></span>Appearance</button>
+    </div>
+  </aside>
+  <main id="main">
+    <header id="topbar">
+      <button class="icon-btn" id="btn-menu"><span data-icon="menu"></span></button>
+      <div id="title-wrap"><div id="crumb"></div><div id="title"></div></div>
+      <span id="save-dot" title="Saved"></span>
+      <button class="icon-btn" id="btn-more"><span data-icon="dots"></span></button>
+    </header>
+    <div id="modebar"></div>
+    <div id="toolbar"></div>
+    <section id="view"></section>
+  </main>
+</div>
+<div id="layers"></div>
+<div id="toasts"></div>
+<script src="lib/marked.min.js"></script>
+<script src="lib/marked-footnote.js"></script>
+<script src="lib/purify.min.js"></script>
+<script src="lib/highlight.min.js"></script>
+<script src="js/fonts.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/fs.js"></script>
+<script src="js/md.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/board.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

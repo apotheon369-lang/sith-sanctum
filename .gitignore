@@ -1,0 +1,8 @@
+# never publish the signing keys: updates must be signed with them
+*.keystore
+*.jks
+build/
+dist/
+vendor/
+__pycache__/
+node_modules/
