@@ -5,33 +5,36 @@ const Board = (() => {
   const DEFAULT_SETTINGS = '%% kanban:settings\n```\n{"kanban-plugin":"basic"}\n```\n%%';
 
   function parse(src) {
-    const { body } = MD.splitFront(src);
+    const { front, body } = MD.splitFront(src);
     let main = body, settings = null;
     const si = main.indexOf('%% kanban:settings');
     if (si >= 0) { settings = main.slice(si).trim(); main = main.slice(0, si); }
-    const lanes = []; let lane = null, card = null;
+    const lanes = [], head = []; let lane = null, card = null;   // head and lane.extra keep text that isn't a card
     for (const line of main.split('\n')) {
       let m;
-      if ((m = /^##\s+(.*)$/.exec(line))) { lane = { title: m[1].trim(), cards: [], complete: false }; lanes.push(lane); card = null; }
-      else if (!lane) continue;
+      if ((m = /^##\s+(.*)$/.exec(line))) { lane = { title: m[1].trim(), cards: [], complete: false, extra: [] }; lanes.push(lane); card = null; }
+      else if (!lane) { if (line.trim()) head.push(line); }
       else if (line.trim() === '**Complete**') lane.complete = true;
       else if ((m = /^\s*[-*]\s+\[([ xX])\]\s?(.*)$/.exec(line))) { card = { done: m[1] !== ' ', text: m[2].replace(/<br>/g, '\n') }; lane.cards.push(card); }
       else if ((m = /^\s*[-*]\s+(.*)$/.exec(line))) { card = { done: false, text: m[1].replace(/<br>/g, '\n') }; lane.cards.push(card); }
       else if (card && /^\s{2,}\S/.test(line)) card.text += '\n' + line.trim();
+      else if (line.trim()) { lane.extra.push(line); card = null; }
     }
-    return { lanes, settings };
+    return { lanes, settings, front, head };
   }
   function serialize(b) {
-    let s = '---\n\nkanban-plugin: basic\n\n---\n\n';
+    let s = b.front ? b.front.trimEnd() + '\n\n' : '---\n\nkanban-plugin: basic\n\n---\n\n';
+    if (b.head && b.head.length) s += b.head.join('\n') + '\n\n';
     for (const l of b.lanes) {
       s += `## ${l.title}\n\n`;
       if (l.complete) s += '**Complete**\n';
       for (const c of l.cards) s += `- [${c.done ? 'x' : ' '}] ${c.text.replace(/\n/g, '<br>')}\n`;
+      if (l.extra && l.extra.length) s += '\n' + l.extra.join('\n') + '\n';
       s += '\n\n';
     }
     return s + (b.settings || DEFAULT_SETTINGS) + '\n';
   }
-  const template = () => serialize({ lanes: [{ title: 'To Do', cards: [{ done: false, text: 'Hold a card to drag it' }, { done: false, text: 'Tap a card for options' }] }, { title: 'Doing', cards: [] }, { title: 'Done', cards: [{ done: true, text: 'Build the **Sanctum**' }] }] });
+  const template = () => serialize({ lanes: [{ title: 'To do', cards: [{ done: false, text: 'Hold a card to drag it' }, { done: false, text: 'Tap a card for options' }] }, { title: 'Doing', cards: [] }, { title: 'Done', cards: [{ done: true, text: 'Build the **Sanctum**' }] }] });
 
   /* mount(container, src, onChange(newSrc)) */
   function mount(view, src, onChange) {
@@ -55,9 +58,9 @@ const Board = (() => {
       b.lanes.forEach((l, li) => {
         const cards = h('div.lane-cards', l.cards.map((c, ci) => cardEl(c, li, ci)));
         cards._lane = li;
-        root.append(h('div.lane', { style: { animationDelay: li * 50 + 'ms' } },
+        root.append(h('div.lane',
           h('div.lane-h', h('b', l.title), h('span.count', l.cards.length),
-            h('button.icon-btn', { style: { width: '36px', height: '36px' }, html: icon('dots'), on: { click: () => laneMenu(li) } })),
+            h('button.icon-btn', { title: 'Lane options', html: icon('dots'), on: { click: () => laneMenu(li) } })),
           cards,
           h('button.lane-add', { on: { click: () => addCard(li) } }, h('span', { 'data-icon': 'plus' }), 'Add card')));
       });
@@ -71,7 +74,7 @@ const Board = (() => {
     }
     async function addLane() {
       const t = await promptBox('New lane', 'Lane name', '', 'Add');
-      if (t) { b.lanes.push({ title: t, cards: [] }); commit(); setTimeout(() => root.scrollTo({ left: root.scrollWidth, behavior: 'smooth' }), 50); }
+      if (t) { b.lanes.push({ title: t, cards: [], extra: [] }); commit(); setTimeout(() => root.scrollTo({ left: root.scrollWidth, behavior: 'smooth' }), 50); }
     }
     function cardText(title, val) {
       return new Promise(res => {
@@ -126,10 +129,11 @@ const Board = (() => {
       });
       el.addEventListener('contextmenu', e => e.preventDefault());
     }
+    const place = (ghost, x, y) => { ghost.style.transform = `translate3d(${x}px,${y}px,0) rotate(2deg) scale(1.03)`; };
     function begin(el, x, y) {
       const r = el.getBoundingClientRect();
       const ghost = el.cloneNode(true); ghost.classList.add('ghost');
-      Object.assign(ghost.style, { width: r.width + 'px', left: r.left + 'px', top: r.top + 'px' });
+      ghost.style.width = r.width + 'px'; place(ghost, r.left, r.top);
       document.body.append(ghost);
       el.classList.add('placeholder');
       if (navigator.vibrate) navigator.vibrate(12);
@@ -137,7 +141,7 @@ const Board = (() => {
     }
     function move(x, y) {
       const d = dragging;
-      d.ghost.style.left = x - d.dx + 'px'; d.ghost.style.top = y - d.dy + 'px';
+      place(d.ghost, x - d.dx, y - d.dy);
       const rr = root.getBoundingClientRect();
       d.auto = x < rr.left + 40 ? -12 : x > rr.right - 40 ? 12 : 0;
       if (d.auto && !d.raf) { const step = () => { if (!dragging || !dragging.auto) { if (dragging) dragging.raf = 0; return; } root.scrollLeft += dragging.auto; dragging.raf = requestAnimationFrame(step); }; d.raf = requestAnimationFrame(step); }

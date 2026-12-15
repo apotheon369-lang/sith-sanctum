@@ -1,10 +1,10 @@
 /* app.js — SITH SANCTUM main controller */
 'use strict';
 const ACCENTS = [
-  ['Sith', '#ff2a55', '#b14cff'], ['Void', '#b14cff', '#3d8bff'], ['Ion', '#38e8ff', '#6b5cff'],
+  ['Sith', '#ff2a55', '#ff5468'], ['Void', '#b14cff', '#3d8bff'], ['Ion', '#38e8ff', '#6b5cff'],
   ['Toxic', '#3dffa8', '#38e8ff'], ['Ember', '#ff9f1c', '#ff2a55'], ['Gold', '#ffc43d', '#ff5e3a'], ['Rose', '#ff4cc3', '#ff2a55'],
 ];
-const DEFAULTS = { fontH: 'Orbitron', fontT: 'Outfit', fontC: 'JetBrains Mono', sizeT: 17, sizeC: 14, lh: 1.65, accent: 0 };
+const DEFAULTS = { fontH: 'Orbitron', fontT: 'Chakra Petch', fontC: 'JetBrains Mono', sizeT: 17, sizeC: 14, lh: 1.65, accent: 0 };
 
 const App = {
   tree: [], file: null, kind: null, src: '', mode: 'read', sel: -1, mounted: null,
@@ -39,21 +39,21 @@ const App = {
 
   boot() {
     if (!FS.hasAccess()) return this.gate();
-    if (this.gated) { this.gated = false; }
+    const wasGated = this.gated; this.gated = false;
     this.refresh();
     if (!this.allFiles().length && !localStorage.getItem('sanctum.seeded')) this.seed();
     const s = FS.read('.sanctum/settings.json');
     if (s) { try { this.settings = Object.assign({}, DEFAULTS, JSON.parse(s)); this.applySettings(); } catch (e) {} }
-    if (this.file && FS.exists(this.file)) return;
+    if (this.file && FS.exists(this.file)) { if (wasGated) { this.setTopForFile(); this.render(); } return; }
     const last = localStorage.getItem('sanctum.last');
     if (last && FS.exists(last)) this.openFile(last); else this.home();
   },
 
   gate() {
     this.gated = true;
-    this.setTop('', 'SITH SANCTUM'); $('#modebar').innerHTML = ''; $('#toolbar').innerHTML = '';
+    this.setTop('', 'Sith Sanctum'); $('#modebar').innerHTML = ''; $('#toolbar').innerHTML = '';
     const v = $('#view'); v.innerHTML = '';
-    v.append(h('div.gate', h('div.sigil', h('i')), h('h2', 'ENTER THE SANCTUM'),
+    v.append(h('div.gate', h('div.sigil', h('i')), h('h2', 'File access'),
       h('p', 'Your notes live as plain markdown files in Documents/SITH SANCTUM on your phone. Allow file access so the Sanctum can keep them there.'),
       h('button.btn.primary', { style: { width: '100%', marginTop: '18px' }, text: 'Allow file access', on: { click: () => FS.requestAccess() } }),
       h('p', { style: { fontSize: '13px', marginTop: '16px', color: 'var(--faint)' } }, 'On the next screen, switch on "Allow access to manage all files", then come back.')));
@@ -70,7 +70,7 @@ Your notes are plain **markdown** files in \`Documents/SITH SANCTUM\`.
 
 ## Try it
 - [ ] Open **Edit** and tap **H** to add a heading
-- [ ] Tap **Style** for <span style="color:#38e8ff;font-size:22px">color and size</span>
+- [ ] Tap **Style** for <span style="color:#ff5468;font-size:22px">color and size</span>
 - [x] Find the Sanctum
 
 ==Highlights==, ~~strikes~~, \`code\`, #tags, and links to [[Ideas]] all work.
@@ -108,12 +108,11 @@ Footnotes work too.[^1]
   sortNodes(arr) { return [...arr].filter(n => this.visible(n)).sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name, undefined, { numeric: true })); },
   drawTree() {
     const t = $('#tree'); t.innerHTML = '';
-    let i = 0;
     const row = (n, d) => {
       const kind = n.dir ? 'folder' : this.kindOf(n.path);
       const open = this.open_.has(n.path);
       const el = h('div.t-row' + (n.dir ? '.folder' : '.kind-' + kind) + (open ? '.open' : '') + (n.path === this.file ? '.active' : ''),
-        { style: { '--d': d, animationDelay: Math.min(i++ * 18, 300) + 'ms' } },
+        { style: { '--d': d } },
         n.dir ? h('span.chev', { html: icon('chev') }) : h('span', { style: { width: '14px', flex: 'none' } }),
         h('span', { html: icon(n.dir ? (open ? 'folderOpen' : 'folder') : this.iconOf(kind)), 'data-icon': '' }),
         h('span.nm', n.dir ? n.name : n.name.replace(/\.(md|canvas)$/i, '')),
@@ -208,6 +207,7 @@ Footnotes work too.[^1]
     this.boards.delete(n.path); this.saveSets(); this.refresh(); toast('Deleted');
   },
   duplicate(p) {
+    if (!this.flush()) return;
     const m = p.match(/^(.*?)(\.(md|canvas))?$/i);
     const np = this.uniquePath(m[1] + ' copy', m[2] || '');
     FS.write(np, FS.read(p) || ''); if (this.boards.has(p)) this.boards.add(np); this.saveSets(); this.refresh(); toast('Duplicated');
@@ -217,13 +217,14 @@ Footnotes work too.[^1]
   setTop(crumb, title) { $('#crumb').textContent = crumb; $('#title').textContent = title; },
   setTopForFile() {
     const parts = this.file.split('/'), name = parts.pop().replace(/\.(md|canvas)$/i, '');
-    this.setTop(['SANCTUM', ...parts].join('  /  '), name);
+    this.setTop(['Sanctum', ...parts].join('  /  '), name);
   },
   unmount() { if (this.mounted) { this.mounted.destroy(); this.mounted = null; } $('#view').style.overflow = ''; },
   resetView() { const v = $('#view'); v.style.animation = 'none'; v.offsetHeight; v.style.animation = ''; v.scrollTop = 0; },
 
   home() {
-    this.flush(); this.unmount();
+    if (!this.flush()) return;
+    this.unmount();
     this.file = null; localStorage.removeItem('sanctum.last'); this.drawTree();
     this.setTop('', 'Home'); $('#modebar').innerHTML = ''; $('#toolbar').innerHTML = ''; $('#save-dot').className = '';
     const files = this.allFiles().filter(f => this.visible(f));
@@ -232,21 +233,23 @@ Footnotes work too.[^1]
     const v = $('#view'); v.innerHTML = ''; this.resetView();
     const ago = t => { if (!t) return ''; const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago'; };
     v.append(
-      h('div.hero', h('h1', 'SITH', h('br'), 'SANCTUM'), h('p', FS.root())),
+      h('div.hero', h('h1', 'Sith Sanctum'), h('p', FS.root())),
       h('div.stats', [['Notes', count('note')], ['Boards', count('board')], ['Canvases', count('canvas')]].map(([l, n]) => h('div.stat', h('b', n), h('span', l)))),
       h('div.sec-h', 'Create'),
-      h('div.create-row', [['note', 'Note', 'Markdown page'], ['board', 'Board', 'Kanban lanes'], ['canvas', 'Canvas', 'Cards & links'], ['folder', 'Folder', 'Organize']].map(([k, t, s]) =>
+      h('div.create-row', [['note', 'Note', 'Markdown page'], ['board', 'Board', 'Kanban lanes'], ['canvas', 'Canvas', 'Cards and links'], ['folder', 'Folder', 'Organize']].map(([k, t, s]) =>
         h('button.create', { on: { click: () => this.create(k, '') } }, h('div.ic-wrap', { html: icon(k) }), h('div', h('b', t), h('span', s))))),
-      recent.length ? h('div.sec-h', 'Recent') : null,
-      h('div.cards', recent.map((f, i) => {
+      h('div.sec-h', 'Recent'),
+      recent.length ? '' : h('div.home-empty', 'No notes yet. Create one above.'),
+      h('div.cards', recent.map(f => {
         const k = this.kindOf(f.path);
-        return h('div.card.kind-' + k, { style: { animationDelay: i * 40 + 'ms' }, on: { click: () => this.openFile(f.path) } },
+        return h('div.card.kind-' + k, { on: { click: () => this.openFile(f.path) } },
           h('span', { html: icon(this.iconOf(k)), 'data-icon': '' }), h('b', f.name.replace(/\.(md|canvas)$/i, '')), h('span', ago(f.mtime)));
       })));
   },
 
   openFile(path, mode) {
-    this.flush(); this.unmount();
+    if (!this.flush()) return;
+    this.unmount();
     const src = FS.read(path);
     if (src == null) { toast('Could not open ' + path); this.refresh(); return this.home(); }
     this.file = path; this.src = src; this.sel = -1; this.undo = []; this.redo = [];
@@ -268,10 +271,17 @@ Footnotes work too.[^1]
       : [['canvas', 'canvas', 'Canvas'], ['source', 'code', 'JSON']];
     const pill = h('span.pill');
     const seg = h('div.seg', pill, modes.map(([k, ic, l]) => h('button' + (k === this.mode ? '.on' : ''), {
-      'data-m': k, on: { click: () => { if (this.mode === k) return; this.flush(); this.mode = k; if (this.kind === 'note') localStorage.setItem('sanctum.mode', k); this.sel = -1; this.render(); } }
+      'data-m': k, on: { click: () => { if (this.mode === k) return; const on = $('button.on', seg); this.pillFrom = on ? on.offsetLeft : null; this.flush(); this.mode = k; if (this.kind === 'note') localStorage.setItem('sanctum.mode', k); this.sel = -1; this.render(); } }
     }, h('span', { html: icon(ic), 'data-icon': '' }), l)));
     mb.append(seg);
-    requestAnimationFrame(() => { const on = $('button.on', seg); if (on) { pill.style.left = on.offsetLeft + 'px'; pill.style.width = on.offsetWidth + 'px'; } });
+    const from = this.pillFrom; this.pillFrom = null;
+    requestAnimationFrame(() => {
+      const on = $('button.on', seg); if (!on) return;
+      const to = x => { pill.style.transform = `translateX(${x}px)`; };
+      pill.style.width = on.offsetWidth + 'px';
+      if (from != null) { to(from); pill.offsetWidth; pill.classList.add('slide'); }   // slide over from the tab that was on
+      to(on.offsetLeft);
+    });
   },
 
   render() {
@@ -339,7 +349,7 @@ Footnotes work too.[^1]
   placeCursor(page) {
     $$('.insert-here', page).forEach(x => x.remove());
     const blks = $$('.blk', page);
-    const mark = h('div.insert-here', this.sel >= 0 ? 'inserts here' : 'inserts at end');
+    const mark = h('div.insert-here', this.sel >= 0 ? 'Inserts here' : 'Inserts at end');
     if (this.sel >= 0 && blks[this.sel]) blks[this.sel].after(mark); else if (blks.length) page.append(mark);
   },
   getBlocks() { const fm = MD.splitFront(this.src); return { fm, blocks: MD.blocks(fm.body).filter(b => b.raw.trim()).map(b => b.raw.replace(/\s+$/, '')) }; },
@@ -436,13 +446,17 @@ Footnotes work too.[^1]
   },
   scheduleSave() {
     $('#save-dot').className = 'show dirty';
-    clearTimeout(this.saveT); this.saveT = setTimeout(() => this.flush(), 500);
+    clearTimeout(this.saveT); this.saveT = setTimeout(() => this.flush(true), 500);
   },
-  flush() {
-    if (!this.saveT || !this.file) return;
+  flush(quiet = false) {
+    if (!this.saveT || !this.file) return true;
     clearTimeout(this.saveT); this.saveT = null;
-    if (FS.write(this.file, this.src)) $('#save-dot').className = 'show';
-    else toast('Save failed!');
+    if (FS.write(this.file, this.src)) { $('#save-dot').className = 'show'; this.saveFailed = false; return true; }
+    // keep the text open and try again; callers that would leave the note stop on false
+    if (!this.saveFailed || !quiet) toast('Could not save. The note stays open and will retry.', 3000);
+    this.saveFailed = true;
+    this.saveT = setTimeout(() => this.flush(true), 5000);
+    return false;
   },
 
   openWiki(name) {
@@ -469,7 +483,7 @@ Footnotes work too.[^1]
     ]);
   },
   about() {
-    modal({ title: 'SITH SANCTUM', badge: '◆', body: [h('p', { style: { color: 'var(--dim)', lineHeight: 1.6, margin: 0 } },
+    modal({ title: 'Sith Sanctum', badge: icon('info'), body: [h('p', { style: { color: 'var(--dim)', lineHeight: 1.6, margin: 0 } },
       'Markdown notes, boards and canvases, stored as plain files in ', h('b', FS.root()), '. ', `${window.SANCTUM_FONTS.length} fonts bundled.`)], actions: [{ label: 'Close', kind: 'primary' }] });
   },
 
@@ -480,7 +494,9 @@ Footnotes work too.[^1]
     r.setProperty('--size-t', s.sizeT + 'px'); r.setProperty('--size-c', s.sizeC + 'px'); r.setProperty('--lh', s.lh);
     r.setProperty('--accent', a[1]); r.setProperty('--accent2', a[2]);
     r.setProperty('--glow', a[1] + '73'); r.setProperty('--glow2', a[2] + '59');
+    r.setProperty('--on-accent', this.isLight(a[1]) ? '#070204' : '#ffffff');
   },
+  isLight(hex) { const [r, g, b] = [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return .2126 * r + .7152 * g + .0722 * b > .35; },
   saveSettings() {
     localStorage.setItem('sanctum.settings', JSON.stringify(this.settings));
     if (FS.hasAccess()) FS.write('.sanctum/settings.json', JSON.stringify(this.settings, null, 2));
@@ -494,17 +510,17 @@ Footnotes work too.[^1]
         h('span.k', label), v, h('span', { html: icon('chev'), 'data-icon': '' }));
     };
     const slider = (key, label, min, max, step = 1) => {
-      const out = h('b', { style: { color: '#fff' } }, s[key] + (step < 1 ? '' : 'px'));
+      const out = h('b', s[key] + (step < 1 ? '' : 'px'));
       const r = h('input.range', { type: 'range', min, max, step, value: s[key] });
       r.addEventListener('input', () => { s[key] = +r.value; out.textContent = r.value + (step < 1 ? '' : 'px'); this.saveSettings(); });
-      return h('div.fld', h('div.toggle-row', h('label', { style: { fontSize: '12px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--faint)' } }, label), out), r);
+      return h('div.fld', h('div.toggle-row', h('label', label), out), r);
     };
     const acc = h('div.accents', ACCENTS.map(([n, a, b], i) => h('button.accent-opt' + (i === s.accent ? '.on' : ''), {
       title: n, style: { background: `linear-gradient(135deg,${a},${b})` },
       on: { click: e => { s.accent = i; $$('.accent-opt', acc).forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); this.saveSettings(); } }
     })));
     modal({ title: 'Appearance', badge: icon('gear'), body: [
-      h('div.fld', h('label', 'Neon'), acc),
+      h('div.fld', h('label', 'Accent'), acc),
       h('div.fld', h('label', 'Fonts'), fontRow('fontH', 'Headings', 'all'), fontRow('fontT', 'Text', 'sans_serif'), fontRow('fontC', 'Code', 'mono')),
       slider('sizeT', 'Text size', 9, 60), slider('sizeC', 'Code size', 9, 60), slider('lh', 'Line spacing', 1.1, 2.4, 0.05),
       h('button.btn', { style: { flex: 'none' }, text: 'Reset to defaults', on: { click: () => { this.settings = Object.assign({}, DEFAULTS); this.saveSettings(); Layers.close(); toast('Defaults restored'); } } }),

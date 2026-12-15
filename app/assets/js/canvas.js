@@ -1,24 +1,28 @@
 /* canvas.js — infinite canvas, saved as JSON Canvas (.canvas, Obsidian compatible) */
 'use strict';
 const Canvas = (() => {
-  const COLORS = { 1: '#ff2a55', 2: '#ff9f1c', 3: '#f6ff4d', 4: '#3dffa8', 5: '#38e8ff', 6: '#b14cff' };
+  const COLORS = { 1: '#e0122f', 2: '#e0703a', 3: '#e5b64b', 4: '#6fae84', 5: '#f0d5da', 6: '#a31c33' };
   const colorOf = c => !c ? null : COLORS[c] || c;
   const uid = () => Math.random().toString(16).slice(2, 10) + Date.now().toString(16).slice(-6);
   const template = () => JSON.stringify({
     nodes: [
-      { id: uid(), type: 'text', text: '# Sanctum Canvas\nDrag the background to pan, pinch to zoom.', x: -180, y: -120, width: 360, height: 150, color: '1' },
+      { id: uid(), type: 'text', text: '# Sanctum canvas\nDrag the background to pan, pinch to zoom.', x: -180, y: -120, width: 360, height: 150, color: '1' },
       { id: 'n2', type: 'text', text: 'Tap a card to select it.\nTap again to **edit**.', x: -120, y: 120, width: 260, height: 120, color: '6' },
     ], edges: [],
   }, null, '\t');
 
   function mount(view, src, onChange, opts = {}) {
     let data;
-    try { data = JSON.parse(src || '{}'); } catch (e) { data = {}; }
+    try { data = JSON.parse(src.trim() || '{}'); } catch (e) { data = null; }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {   // never draw over a file we can't read: the first edit would replace it
+      view.innerHTML = ''; view.append(h('div.edit-empty', h('b', 'This canvas can\'t be read.'), h('br'), 'Nothing was changed. Open JSON above to fix it.'));
+      return { destroy() {} };
+    }
     data.nodes = data.nodes || []; data.edges = data.edges || [];
     const st = { x: 0, y: 0, z: 1, sel: null, selEdge: null, link: false, linkFrom: null };
     const vp = h('div.cv'), world = h('div.cv-world');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'cv-edges');
-    svg.innerHTML = '<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a80aa"/></marker></defs>';
+    svg.innerHTML = '<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a98089"/></marker></defs>';
     world.append(svg); vp.append(world);
     const hud = h('div.cv-hud'); const hint = h('div.cv-hint', { style: { display: 'none' } });
     vp.append(hud, hint);
@@ -68,10 +72,10 @@ const Canvas = (() => {
       if (n.type === 'text') return MD.enhance(h('div.md', { html: MD.render(n.text || '') }));
       if (n.type === 'file') {
         const t = opts.readFile ? opts.readFile(n.file) : null;
-        return h('div', h('div', { style: { color: 'var(--accent2)', fontSize: '12px', letterSpacing: '.1em', marginBottom: '6px' } }, '◆ ' + n.file.replace(/\.md$/, '')),
+        return h('div', h('div', { style: { color: 'var(--dim)', fontSize: '12px', marginBottom: '6px' } }, n.file.replace(/\.md$/, '')),
           t == null ? h('div', { style: { color: 'var(--faint)' } }, 'Note not found') : MD.enhance(h('div.md', { html: MD.render(MD.splitFront(t).body.slice(0, 1500)) })));
       }
-      if (n.type === 'link') return h('div', h('div', { html: icon('globe'), style: { width: '22px', height: '22px', color: '#38e8ff' } }), h('div', { style: { wordBreak: 'break-all', marginTop: '6px', color: '#7ff1ff' } }, n.url));
+      if (n.type === 'link') return h('div', h('div', { html: icon('globe'), style: { width: '22px', height: '22px', color: 'var(--accent)' } }), h('div', { style: { wordBreak: 'break-all', marginTop: '6px', color: 'var(--txt)' } }, n.url));
       return h('div');
     }
     function drawNodes() {
@@ -143,7 +147,7 @@ const Canvas = (() => {
           { label: 'Save', kind: 'primary', onClick: () => { n.text = ta.value; save(); draw(); } }] });
     }
     function colorChooser(cur, set) {
-      const opts2 = [['', '#5e5878'], ...Object.entries(COLORS)];
+      const opts2 = [['', '#a98089'], ...Object.entries(COLORS)];
       const wrap = h('div.swatches', opts2.map(([k, c]) => h('button.swatch' + ((cur || '') === k ? '.on' : ''), { style: { background: c, color: c }, on: { click: () => { set(k); m.close(); } } })));
       const m = modal({ title: 'Color', body: wrap, actions: [{ label: 'Close' }] });
     }

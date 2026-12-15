@@ -175,11 +175,13 @@ def main(out):
     pkg = "com.sith.sanctum"
     perms = ["android.permission.MANAGE_EXTERNAL_STORAGE", "android.permission.READ_EXTERNAL_STORAGE",
              "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.INTERNET"]
+    # theme 0x01030009 is Theme.Black.NoTitleBar: no grey flash at launch
     manifest = ("manifest", [("package", T_STR, pkg), ("versionCode", T_DEC, int(os.environ.get("VCODE", "1"))), ("versionName", T_STR, os.environ.get("VNAME", "1.0"))], [
         ("uses-sdk", [("minSdkVersion", T_DEC, 24), ("targetSdkVersion", T_DEC, 34)], []),
         *[("uses-permission", [("name", T_STR, p)], []) for p in perms],
         ("application", [("label", T_STR, "SITH SANCTUM"), ("icon", T_REF, ICON), ("roundIcon", T_REF, ICON),
                          ("allowBackup", T_BOOL, False), ("hardwareAccelerated", T_BOOL, True),
+                         ("theme", T_REF, 0x01030009),
                          ("requestLegacyExternalStorage", T_BOOL, True)], [
             ("activity", [("name", T_STR, pkg + ".MainActivity"), ("exported", T_BOOL, True), ("launchMode", T_DEC, 2),
                           ("configChanges", T_HEX, 0xFB0), ("windowSoftInputMode", T_HEX, 0x10)], [

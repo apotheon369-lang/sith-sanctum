@@ -1,5 +1,7 @@
 # ◆ SITH SANCTUM
 
+**[Download SITH-SANCTUM.apk](https://github.com/apotheon369-lang/sith-sanctum/releases/latest/download/SITH-SANCTUM.apk)** (Android 7 or newer). All Sith apps: https://apotheon369-lang.github.io/sith-os/
+
 A neon markdown notes app for Android. Notes are plain `.md` files in `Documents/SITH SANCTUM`, so any app (or Linux) can read them.
 
 The app is a WebView (`app/assets`: marked, DOMPurify, highlight.js, a library of fonts) with a small Java bridge for files (`app/java`).

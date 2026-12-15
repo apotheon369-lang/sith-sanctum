@@ -41,6 +41,7 @@ const ICONS = {
   quote: '<path d="M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4M12 17h.01"/>',
   bug: '<rect x="8" y="7" width="8" height="12" rx="4"/><path d="M12 7V4M4 13h4M16 13h4M5 8l3 2M19 8l-3 2M5 19l3-2M19 19l-3-2"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-4 3 2 4-4 5 5"/>',
   list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
 };
 function icon(name, cls = '') {
@@ -61,7 +62,7 @@ function h(sel, attrs, ...kids) {
     else if (k === 'html') el.innerHTML = v;
     else if (k === 'text') el.textContent = v;
     else if (k === 'value') el.value = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') for (const [p, x] of Object.entries(v)) p.startsWith('--') ? el.style.setProperty(p, x) : (el.style[p] = x);
     else if (k in el && typeof v !== 'string') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
@@ -147,12 +148,12 @@ function promptBox(title, label, value = '', okLabel = 'Save') {
 function toast(msg, ms = 1800) {
   const t = h('div.toast', msg);
   $('#toasts').append(t);
-  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = 0; setTimeout(() => t.remove(), 320); }, ms);
+  setTimeout(() => { t.style.transition = 'opacity .2s ease-out'; t.style.opacity = 0; setTimeout(() => t.remove(), 220); }, ms);
 }
 
 /* ---------- color picker ---------- */
 const NEON = ['#ff2a55', '#ff5e3a', '#ff9f1c', '#ffc43d', '#f6ff4d', '#9dff3d', '#3dffa8', '#2ef2d0',
-  '#38e8ff', '#3d8bff', '#6b5cff', '#b14cff', '#e84cff', '#ff4cc3', '#ffffff', '#9a93b3'];
+  '#38e8ff', '#3d8bff', '#6b5cff', '#b14cff', '#e84cff', '#ff4cc3', '#ffffff', '#a98089'];
 function hslToHex(h, s, l) {
   s /= 100; l /= 100;
   const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
@@ -205,7 +206,7 @@ function sizeSlider(initial, onChange, min = 9, max = 60) {
 }
 
 /* ---------- font picker ---------- */
-const FONT_CATS = [['all', 'All'], ['sans_serif', 'Sans & Serif'], ['thick', 'Thick'], ['fancy', 'Fancy'], ['mono', 'Mono']];
+const FONT_CATS = [['all', 'All'], ['sans_serif', 'Sans and serif'], ['thick', 'Thick'], ['fancy', 'Fancy'], ['mono', 'Mono']];
 function fontPicker(current, onPick, startCat = 'all') {
   let cat = startCat, q = '';
   const list = h('div.font-list');

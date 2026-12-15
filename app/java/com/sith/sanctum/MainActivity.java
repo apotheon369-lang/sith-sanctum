@@ -40,13 +40,15 @@ public class MainActivity extends Activity {
         setTheme(android.R.style.Theme_Material_NoActionBar);
         super.onCreate(saved);
         Window w = getWindow();
-        w.setStatusBarColor(Color.rgb(7, 6, 12));
-        w.setNavigationBarColor(Color.rgb(7, 6, 12));
+        w.setStatusBarColor(Color.rgb(7, 2, 4));
+        w.setNavigationBarColor(Color.rgb(7, 2, 4));
         root = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "SITH SANCTUM");
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(7, 6, 12));
+        web.setBackgroundColor(Color.rgb(7, 2, 4));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        SithFast.window(this);
+        SithFast.view(web);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -86,7 +88,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         web.evaluateJavascript("(window.onBack && window.onBack()) ? 'y' : 'n'", new android.webkit.ValueCallback<String>() {
-            @Override public void onReceiveValue(String v) { if (v == null || !v.contains("y")) finish(); }
+            @Override public void onReceiveValue(String v) { if (v == null || !v.contains("y")) moveTaskToBack(true); }
         });
     }
 
